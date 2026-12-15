@@ -1,417 +1,142 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DHS-X-CLI 작업실 0~5++ 단계 점검·수정 보고</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<style>
-:root{
-  --ink:#121417; --ink2:#2A2F36; --paper:#FFFFFF; --mist:#F3F4F6; --line:#DCDFE4;
-  --muted:#6B7280; --accent:#FF5A1F; --accent-soft:#FFEDE5; --good:#121417;
-  --font:"Pretendard Variable","Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:#E9EAEC;font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
-.bar-top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;display:flex;gap:16px;align-items:center;padding:10px 20px;flex-wrap:wrap}
-.bar-top h1{font-size:15px;margin:0;font-weight:700;letter-spacing:-.01em}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav a{color:#C9CDD3;text-decoration:none;font-size:12px;padding:3px 8px;border-radius:4px}
-nav a:hover,nav a.on{background:var(--ink2);color:var(--accent)}
-.hint{margin-left:auto;font-size:12px;color:#8C939D}
-.count{font-size:12px;color:#fff;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
-#mode{font:inherit;font-size:12px;font-weight:700;color:var(--ink);background:#fff;border:0;border-radius:4px;padding:5px 10px;cursor:pointer}
-#mode:hover{background:var(--accent);color:#fff}
-/* 발표 보기 — 한 장씩, 창에 맞춰 */
-.present main{max-width:none;padding:14px 16px 8px;min-height:calc(100vh - 52px);display:flex;flex-direction:column;align-items:center;justify-content:center}
-.present .slide{display:none;margin:0}
-.present .slide.active{display:block}
-.present .canvas{width:min(calc(100vw - 32px),calc((100vh - 120px) * 16 / 9));cursor:pointer;user-select:none}
-.present .note{max-width:min(calc(100vw - 32px),calc((100vh - 120px) * 16 / 9))}
-main{max-width:1280px;margin:0 auto;padding:24px 16px 60px}
-.slide{margin:0 0 28px;scroll-margin-top:64px}
-.note{margin:6px 4px 0;font-size:13px;color:var(--muted)}
-.note summary{cursor:pointer}
-
-/* ── 캔버스: 1cqw = 슬라이드 폭의 1% ── */
-.canvas{position:relative;container-type:inline-size;aspect-ratio:16/9;background:var(--paper);overflow:hidden;
-  box-shadow:0 2px 14px rgba(18,20,23,.12);padding:0 5cqw;word-break:keep-all;overflow-wrap:anywhere}
-.top{position:absolute;left:5cqw;right:5cqw;top:2.4cqw;display:flex;align-items:center;font-size:.85cqw;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
-.top i{font-style:normal;color:var(--line)}
-.top .brand{font-weight:700;color:var(--ink);letter-spacing:.06em}
-.top .sec{margin-left:auto;margin-right:2.5cqw}
-.top .pg{font-variant-numeric:tabular-nums}
-.foot{position:absolute;left:5cqw;bottom:2.2cqw;font-size:.85cqw;color:var(--muted)}
-
-.head{position:absolute;left:5cqw;right:5cqw;top:6.4cqw}
-.head.right{left:23cqw}
-.eyebrow{font-size:.95cqw;font-weight:700;letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin-bottom:.9cqw}
-h2{margin:0;font-size:3cqw;line-height:1.18;font-weight:800;letter-spacing:-.025em}
-h2 em{font-style:normal;font-weight:500;color:var(--muted)}
-.sub{margin:1cqw 0 0;font-size:1.3cqw;line-height:1.5;color:var(--muted);max-width:68cqw}
-
-/* ── 표지 · 마지막 ── */
-.cover{background:var(--ink);color:#fff}
-.cover::after{content:"0→5++";position:absolute;right:-1.5cqw;bottom:-4.5cqw;font-size:20cqw;font-weight:900;letter-spacing:-.05em;
-  color:transparent;-webkit-text-stroke:.12cqw #2A2F36;pointer-events:none;line-height:1}
-.cover.end::after{content:"NEXT";font-size:15cqw}
-.cover-grid{position:absolute;left:6cqw;right:6cqw;top:7cqw;bottom:5cqw;display:flex;flex-direction:column;z-index:1}
-.kicker{font-size:1cqw;letter-spacing:.24em;font-weight:700;color:var(--accent)}
-.steps{display:flex;align-items:center;gap:.9cqw;margin-top:2.2cqw}
-.steps span{font-size:1.15cqw;font-weight:700;color:#9AA1AB;min-width:2.4cqw;height:2.4cqw;padding:0 .7cqw;display:flex;align-items:center;justify-content:center;border:.1cqw solid #3A4048;border-radius:99px}
-.steps span.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.steps b{width:1.6cqw;height:.1cqw;background:#3A4048}
-.cover h1{margin:auto 0 0;font-size:4.7cqw;line-height:1.12;font-weight:800;letter-spacing:-.035em}
-.cover h1.h1s{margin-top:auto}
-.lede{margin:1.6cqw 0 0;font-size:1.55cqw;color:#AEB4BD;line-height:1.5}
-.by{margin-top:auto;display:flex;align-items:center;gap:1.2cqw;font-size:1.3cqw;font-weight:700;color:#fff;padding-top:2cqw}
-.by .by-bar{width:3cqw;height:.3cqw;background:var(--accent)}
-
-/* ── 한눈에 보기 ── */
-.stats{position:absolute;left:5cqw;right:5cqw;top:20.5cqw;display:grid;grid-template-columns:repeat(4,1fr);gap:1.6cqw}
-.stat{border-top:.25cqw solid var(--ink);padding:1.6cqw 0 0}
-.stat .num{font-size:5.6cqw;font-weight:800;letter-spacing:-.04em;line-height:1}
-.stat .lab{margin-top:1.2cqw;font-size:1.4cqw;font-weight:700}
-.stat .desc{margin-top:.5cqw;font-size:1.05cqw;color:var(--muted)}
-.stat.hero{background:var(--ink);color:#fff;border-top-color:var(--accent);padding:1.6cqw 1.6cqw 1.8cqw}
-.stat.hero .num{color:var(--accent)}
-.stat.hero .desc{color:#AEB4BD}
-.callout{position:absolute;left:5cqw;right:5cqw;bottom:5.2cqw;background:var(--mist);border-radius:.6cqw;padding:1.4cqw 1.8cqw;font-size:1.2cqw;line-height:1.55;color:var(--ink2)}
-.callout b{color:var(--ink)}
-.callout.plain{background:transparent;padding:0;color:var(--muted)}
-.callout.warn{background:var(--accent-soft)}
-.callout.warn b{color:var(--accent);margin-right:.8cqw}
-
-/* ── 공통 수정: 흐름 ── */
-.lanes{position:absolute;left:5cqw;right:5cqw;top:20cqw;display:flex;flex-direction:column;gap:3.6cqw}
-.lane{display:grid;grid-template-columns:8cqw 1fr;align-items:center}
-.lane-l{font-size:1.45cqw;font-weight:800}
-.lane ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
-.lane ol::before{content:"";position:absolute;left:1cqw;right:12%;top:.75cqw;height:.12cqw;background:var(--line)}
-.lane li{position:relative;padding-top:2.4cqw;padding-right:1.2cqw}
-.lane .dot{position:absolute;top:.25cqw;left:.5cqw;width:1cqw;height:1cqw;border-radius:50%;background:var(--paper);border:.18cqw solid #9AA1AB}
-.lane .tx{font-size:1.3cqw;color:var(--ink2)}
-.lane li.end .tx{display:inline-block;font-weight:800;color:#fff;background:var(--ink);padding:.5cqw .9cqw;border-radius:.4cqw;margin-top:-.3cqw}
-.lane li.end .dot{background:var(--ink);border-color:var(--ink)}
-.lane.bad li.end .tx{background:var(--accent)}
-.lane.bad li.end .dot{background:var(--accent);border-color:var(--accent)}
-.lane.bad .lane-l{color:var(--accent)}
-
-/* ── 단계 장 ── */
-.rail{position:absolute;left:0;top:0;bottom:0;width:18cqw;background:var(--mist);display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 5.2cqw 5cqw}
-.rail .big{font-size:9cqw;font-weight:900;letter-spacing:-.06em;line-height:.9;color:var(--accent)}
-.rail .big.l2{font-size:7.2cqw}
-.rail .big.l3{font-size:5.6cqw}
-.rail-l{margin-top:1cqw;font-size:.95cqw;letter-spacing:.3em;font-weight:700;color:var(--muted)}
-.stage .top{left:23cqw}
-.stage .foot{left:23cqw}
-.rows{position:absolute;left:23cqw;right:5cqw;top:19.5cqw;display:flex;flex-direction:column}
-.rh,.row{display:grid;grid-template-columns:3.2cqw 1fr 3.6cqw 1.1fr;column-gap:.6cqw;align-items:center}
-.rh{font-size:.85cqw;letter-spacing:.14em;font-weight:700;color:var(--muted);padding-bottom:.8cqw}
-.rh span:nth-child(4){color:var(--accent)}
-.row{height:7.2cqw;border-top:.1cqw solid var(--line)}
-.row:last-child{border-bottom:.1cqw solid var(--line)}
-.row .ix{font-size:1cqw;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
-.row .p{font-size:1.22cqw;line-height:1.5;color:var(--muted)}
-.row .ar{color:var(--accent);display:flex;justify-content:center}
-.row .ar svg{width:2cqw;height:1cqw}
-.row .f{font-size:1.22cqw;line-height:1.5;font-weight:700;color:var(--ink)}
-
-/* ── 검증 ── */
-.verify{position:absolute;left:5cqw;right:5cqw;top:18.5cqw;bottom:5.4cqw;display:grid;grid-template-columns:1.25fr 1fr;gap:3cqw}
-.chart{display:flex;flex-direction:column}
-.ct{font-size:1.05cqw;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-bottom:1.2cqw}
-.plot{position:relative;flex:1;margin-left:2cqw}
-.grid{position:absolute;inset:0 0 2.2cqw 0;display:flex;flex-direction:column;justify-content:space-between}
-.grid span{border-top:.08cqw solid var(--line);height:0;position:relative}
-.grid i{position:absolute;left:-2cqw;top:-.7cqw;font-style:normal;font-size:.9cqw;color:var(--muted)}
-.bars{position:absolute;inset:0;display:grid;grid-template-columns:repeat(9,1fr);gap:1.1cqw}
-.bar{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:2.2cqw}
-.bar .b{width:62%;background:var(--ink);border-radius:.25cqw .25cqw 0 0}
-.bar .v{font-size:1cqw;font-weight:800;margin-bottom:.4cqw}
-.bar .l{position:absolute;bottom:0;font-size:.9cqw;color:var(--muted);white-space:nowrap}
-.cards{display:flex;flex-direction:column;gap:1.2cqw}
-.card{flex:1;display:grid;grid-template-columns:3cqw 1fr;gap:.8cqw;border-top:.25cqw solid var(--ink);padding-top:1.1cqw}
-.ci{font-size:1cqw;font-weight:800;color:var(--accent)}
-.ch{font-size:1.35cqw;font-weight:800;margin-bottom:.5cqw}
-.cd{font-size:1.08cqw;line-height:1.55;color:var(--ink2)}
-
-/* ── 저장점 ── */
-.timeline{position:absolute;left:5cqw;right:5cqw;top:21cqw;display:grid;grid-template-columns:repeat(5,1fr)}
-.timeline::before{content:"";position:absolute;left:0;right:0;top:5.05cqw;height:.12cqw;background:var(--line)}
-.tp{position:relative;padding-right:1.6cqw}
-.tn{font-size:3.4cqw;font-weight:900;letter-spacing:-.04em;color:var(--ink);line-height:1}
-.tdot{width:1.3cqw;height:1.3cqw;border-radius:50%;background:var(--paper);border:.22cqw solid var(--ink);margin:1cqw 0 1.4cqw}
-.tp.on .tn{color:var(--accent)}
-.tp.on .tdot{background:var(--accent);border-color:var(--accent)}
-.th{font-size:1.35cqw;font-weight:800}
-.td{margin-top:.5cqw;font-size:1.05cqw;line-height:1.5;color:var(--muted)}
-
-/* ── 마지막 장 ── */
-.next{margin-top:6cqw;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw}
-.nx{border-top:.2cqw solid var(--accent);padding-top:1.2cqw}
-.nn{font-size:.95cqw;font-weight:800;color:var(--accent);letter-spacing:.1em}
-.nh{margin-top:.6cqw;font-size:1.5cqw;font-weight:800}
-.nd{margin-top:.5cqw;font-size:1.08cqw;line-height:1.5;color:#AEB4BD}
-.cover.end h1{margin-top:3.5cqw}
-.cover.end .lede{margin-bottom:0}
-
-@media print{
-  .bar-top,.note{display:none}
-  .present .slide{display:block!important}
-  .present main{display:block;min-height:0;padding:0}
-  .present .canvas{width:auto;cursor:auto}
-  body{background:#fff}
-  main{max-width:none;padding:0}
-  .slide{margin:0;page-break-after:always;break-after:page}
-  .canvas{box-shadow:none}
-  @page{size:13.333in 7.5in;margin:0}
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}
-
-/* 장별 콜아웃 위치 — 내용 바로 아래에 붙인다 */
-#s2 .callout{bottom:auto;top:39cqw}
-#s13 .callout{bottom:auto;top:37cqw}
-.rows.n2 .row{height:12cqw}
-.rows.n3 .row{height:9.6cqw}
-.rows.n2 .p,.rows.n2 .f,.rows.n3 .p,.rows.n3 .f{font-size:1.35cqw}
-.stat .num{font-size:6.6cqw}
-.stat{padding-top:2cqw}
-.stat .lab{font-size:1.55cqw}
-.stat .desc{font-size:1.15cqw}
-#s2 .callout{top:42cqw}
-.lanes{gap:4.6cqw}
-#s13 .timeline{top:22cqw}
-#s13 .callout{top:39.5cqw}
-
-</style>
-</head>
-<body class="present">
-<header class="bar-top"><h1>DHS-X-CLI 작업실 · 0~5++ 점검·수정 보고</h1><nav><a href="#s1">1. 표지</a><a href="#s2">2. 한눈에 보기</a><a href="#s3">3. 공통 수정</a><a href="#s4">4. 0단계</a><a href="#s5">5. 1단계</a><a href="#s6">6. 2단계</a><a href="#s7">7. 3단계</a><a href="#s8">8. 4단계</a><a href="#s9">9. 5단계</a><a href="#s10">10. 5+단계</a><a href="#s11">11. 5++단계</a><a href="#s12">12. 검증</a><a href="#s13">13. 저장점</a><a href="#s14">14. 배포</a></nav><span class="hint">클릭 · ← → 키로 넘김 · 왼쪽을 누르면 이전</span><span class="count" id="count">1 / 14</span><button id="mode" type="button">전체 보기</button></header>
-<main>
-<section class="slide" id="s1" aria-label="1. 표지">
-  <div class="canvas cover">
-  <div class="cover-grid">
-    <div class="kicker">DESIGN HARNESS · REVIEW REPORT</div>
-    <div class="steps"><span class="">0</span><b></b><span class="">1</span><b></b><span class="">2</span><b></b><span class="">3</span><b></b><span class="">4</span><b></b><span class="">5</span><b></b><span class="">5+</span><b></b><span class="on">5++</span></div>
-    <h1>DHS-X-CLI 0~5++<br>단계 점검·수정 보고</h1>
-    <p class="lede">단계마다 '막혀야 할 때 막히는가' 를 다시 세웠다</p>
-    <div class="by"><span class="by-bar"></span>제품디자인프로젝트_디자인공학과 20244816_이가빈</div>
-  </div></div>
-  <details class="note"><summary>발표자 노트</summary><p>0단계(헌장)부터 5++단계(형태 7존)까지 각 단계 안에서 고친 내용 정리.</p></details>
-</section>
-<section class="slide" id="s2" aria-label="2. 한눈에 보기">
-  <div class="canvas ">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">SUMMARY</span><span class="pg">02 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-  <div class="head"><div class="eyebrow">01 — 한눈에 보기</div><h2>한눈에 보기</h2>
-  <p class="sub">가장 큰 구멍은 '검증이 실패해도 다음 단계가 열리던 것' — 모든 단계의 문을 다시 달았다</p></div>
-  <div class="stats">
-    <div class="stat"><div class="num">8</div><div class="lab">점검한 단계</div><div class="desc">0 · 1 · 2 · 3 · 4 · 5 · 5+ · 5++</div></div><div class="stat"><div class="num">34</div><div class="lab">고친 결함</div><div class="desc">진입 · 검증 · 게이트 · 지시문</div></div><div class="stat"><div class="num">10</div><div class="lab">바뀐 파일</div><div class="desc">하네스 8 · 문지기 1 · 규칙서 1</div></div><div class="stat hero"><div class="num">43/43</div><div class="lab">회귀 시나리오 통과</div><div class="desc">0단계 → 6단계 진입까지</div></div>
-  </div>
-  <div class="callout"><b>기준선 호환:</b> 10주차 기준선 project.json · 조별 outputs 그대로 읽힘. 작업실 규칙대로 저장점 01~04 를 남기고, 작업실 점검 ✓</div></div>
-  
-</section>
-<section class="slide" id="s3" aria-label="3. 공통 수정">
-  <div class="canvas ">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">CORE FIX</span><span class="pg">03 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-  <div class="head"><div class="eyebrow">02 — 공통 수정</div><h2>공통 수정 — 단계의 문은 '완료' 로만 열린다</h2>
-  <p class="sub">예전 진입 검사는 앞 단계 파일이 있는지만 봤다. complete 가 ✗ 여도 다음 run 이 통과했다</p></div>
-  <div class="lanes">
-    <div class="lane bad"><div class="lane-l">예전</div><ol><li class=""><span class="dot"></span><span class="tx">run --phase 1</span></li><li class=""><span class="dot"></span><span class="tx">산출물 저장</span></li><li class=""><span class="dot"></span><span class="tx">complete ✗ 검증 실패</span></li><li class="end"><span class="dot"></span><span class="tx">run --phase 2 열림</span></li></ol></div>
-    <div class="lane good"><div class="lane-l">지금</div><ol><li class=""><span class="dot"></span><span class="tx">run --phase 1</span></li><li class=""><span class="dot"></span><span class="tx">산출물 저장</span></li><li class=""><span class="dot"></span><span class="tx">complete ✗ 검증 실패</span></li><li class="end"><span class="dot"></span><span class="tx">run --phase 2 [중단]</span></li></ol></div>
-    <div class="lane good"><div class="lane-l">재실행</div><ol><li class=""><span class="dot"></span><span class="tx">앞 단계 다시 complete</span></li><li class=""><span class="dot"></span><span class="tx">뒤 단계 ↻ 표시</span></li><li class=""><span class="dot"></span><span class="tx">status 가 다음 명령 안내</span></li><li class="end"><span class="dot"></span><span class="tx">complete 로 재검증</span></li></ol></div>
-  </div>
-  <div class="callout plain">project.json 의 phases 에 completed · stale 을 기록하고, status 는 ✓ 완료 / △ 검증 미통과 / ↻ 재검증 필요 / · 아직 으로 보여준다</div></div>
-  
-</section>
-<section class="slide" id="s4" aria-label="4. 0단계">
-  <div class="canvas stage">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">STAGE 0</span><span class="pg">04 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-    <aside class="rail"><div class="big">0</div><div class="rail-l">STAGE</div></aside>
-    <div class="head right"><div class="eyebrow">03 — 0단계</div><h2>0단계 <em>init · setup · 헌장</em></h2>
-    <p class="sub">프로젝트를 만들고 헌장을 쓰는 자리. 지우지 않고, 비워 두지 않고, AI 가 대신 답하지 않게</p></div>
-    <div class="rows right n4">
-      <div class="rh"><span></span><span>BEFORE · 문제</span><span></span><span>AFTER · 고친 것</span></div>
-      <div class="row"><span class="ix">01</span><span class="p">같은 이름으로 init 을 다시 치면 project.json 을 새로 써서 헌장·완료 기록·게이트 선택이 사라짐</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">있으면 멈춤. --force 일 때만 새로 만들고 기존 project.json 은 백업 · --force 는 사람 승인</span></div><div class="row"><span class="ix">02</span><span class="p">쉼표 없는 답이 문자열로 저장 → [:3] 이 글자를 잘라 검색어가 'w a r'</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">brand_dna · 성공 기준 · 금지어는 항상 목록. 옛 프로젝트도 읽을 때 정규화</span></div><div class="row"><span class="ix">03</span><span class="p">빈 칸이 저장되고 Phase 1 에서야 막힘 · 다시 하면 확인 없이 덮어씀</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">필수 칸 · 성공 기준 5개 · 가격대 숫자 검사. Enter = 기존 값 유지, 바뀌면 저장 확인</span></div><div class="row"><span class="ix">04</span><span class="p">--project 를 무시하고 가장 최근에 바뀐 폴더를 잡음 · AI 가 setup 에 답을 흘려 넣을 수 있음</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">outputs/.current 에 현재 프로젝트 기록 · printf | setup 은 훅이 사람 승인을 받음</span></div>
-    </div></div>
-  <details class="note"><summary>발표자 노트</summary><p>status 도 산출물 앞 200자를 쏟아내던 것을 단계 표 + '-&gt; 다음:' 한 줄로 바꿨다.</p></details>
-</section>
-<section class="slide" id="s5" aria-label="5. 1단계">
-  <div class="canvas stage">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">STAGE 1</span><span class="pg">05 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-    <aside class="rail"><div class="big">1</div><div class="rail-l">STAGE</div></aside>
-    <div class="head right"><div class="eyebrow">04 — 1단계</div><h2>1단계 <em>시장 탐색</em></h2>
-    <p class="sub">검증 기준을 '글자 수' 에서 '내용' 으로. 경고는 진짜일 때만</p></div>
-    <div class="rows right n4">
-      <div class="rh"><span></span><span>BEFORE · 문제</span><span></span><span>AFTER · 고친 것</span></div>
-      <div class="row"><span class="ix">01</span><span class="p">시장 기회를 출현 횟수로 셈 — '기회 1' 을 세 번 써도 통과</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">서로 다른 번호 기회 1 · 2 · 3 이 모두 있어야 통과</span></div><div class="row"><span class="ix">02</span><span class="p">Layer 3: 검색 결과가 3개 이상이면 무조건 '유사 사례' 🔴 · complete 할 때마다 경고 섹션이 쌓임</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">자리표시자 제외, 핵심어 3개 이상 겹칠 때만 경고(한글 포함) · 같은 섹션을 바꿔 끼움</span></div><div class="row"><span class="ix">03</span><span class="p">skills/*.md 를 읽어 놓고 프롬프트에 넣지 않음 — 스킬이 하네스에 닿지 않았음</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">단계별 '반드시 읽을 스킬 파일' 과 충돌 시 우선순위(CLAUDE.md 우선)를 지시문에 넣음</span></div><div class="row"><span class="ix">04</span><span class="p">검색어에 2025 가 박혀 있음</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">실행 연도를 씀</span></div>
-    </div></div>
-  <details class="note"><summary>발표자 노트</summary><p>앞 단계 완료 체인(공통 수정)은 1단계 → 2단계 문에서 처음 드러난다.</p></details>
-</section>
-<section class="slide" id="s6" aria-label="6. 2단계">
-  <div class="canvas stage">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">STAGE 2</span><span class="pg">06 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-    <aside class="rail"><div class="big">2</div><div class="rail-l">STAGE</div></aside>
-    <div class="head right"><div class="eyebrow">05 — 2단계</div><h2>2단계 <em>여정 · 사용 의례</em></h2>
-    <p class="sub">필수 단어 3개만 보던 단계에 실제 구조 검사를 붙이고, 사람의 예외 승인 자리를 좁혔다</p></div>
-    <div class="rows right n3">
-      <div class="rh"><span></span><span>BEFORE · 문제</span><span></span><span>AFTER · 고친 것</span></div>
-      <div class="row"><span class="ix">01</span><span class="p">'페르소나' · '사용 의례' · '페인포인트' 단어만 있으면 통과</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">페르소나 2명 · 준비 → 사용 → 마무리 · 페인포인트 1·2·3 검사 — 프롬프트 표기도 같게</span></div><div class="row"><span class="ix">02</span><span class="p">의례 검색어가 'morning ritual slow living' 으로 고정 (케틀 예제의 흔적)</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">제품 중립 검색어 — 헌장의 제품명과 감성어로만 만든다</span></div><div class="row"><span class="ix">03</span><span class="p">resolve accept: 가 한 번도 막히지 않은 단계, 산출물이 없는 단계도 '완료' 처리</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">[사람의 판단 필요] 교착(같은 항목 2회 연속)에서만 받음 · scope= 는 조사 단계(1·2·4)만</span></div>
-    </div></div>
-  
-</section>
-<section class="slide" id="s7" aria-label="7. 3단계">
-  <div class="canvas stage">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">STAGE 3</span><span class="pg">07 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-    <aside class="rail"><div class="big">3</div><div class="rail-l">STAGE</div></aside>
-    <div class="head right"><div class="eyebrow">06 — 3단계</div><h2>3단계 <em>정의 (POV · VPR · SD)</em></h2>
-    <p class="sub">같은 개념을 두 곳에서 다르게 재던 기준을 하나로</p></div>
-    <div class="rows right n2">
-      <div class="rh"><span></span><span>BEFORE · 문제</span><span></span><span>AFTER · 고친 것</span></div>
-      <div class="row"><span class="ix">01</span><span class="p">성공 기준을 문서 전체의 번호 목록으로 셈 — POV · VPR 번호만으로 5개가 채워짐</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">'## 성공 기준' 섹션 안의 항목(목록·표 행)만 셈. 프롬프트에도 그렇게 적음</span></div><div class="row"><span class="ix">02</span><span class="p">5단계 진입 검사만 'Sensory Differentiation' 대소문자를 따짐 — 검증기 통과 후 5단계에서 막힘</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">진입 검사 · 검증기 · 설치 프로그램 준비 화면이 같은 기준(대소문자 무관)</span></div>
-    </div></div>
-  
-</section>
-<section class="slide" id="s8" aria-label="8. 4단계">
-  <div class="canvas stage">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">STAGE 4</span><span class="pg">08 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-    <aside class="rail"><div class="big">4</div><div class="rail-l">STAGE</div></aside>
-    <div class="head right"><div class="eyebrow">07 — 4단계</div><h2>4단계 <em>소재 · CMF</em></h2>
-    <p class="sub">가격 검사가 숫자를 읽게 하고, 프롬프트가 요구한 항목을 검사로 옮겼다</p></div>
-    <div class="rows right n3">
-      <div class="rh"><span></span><span>BEFORE · 문제</span><span></span><span>AFTER · 고친 것</span></div>
-      <div class="row"><span class="ix">01</span><span class="p">가격 검사가 가격대에 문자열 '25' 가 있는지만 봄 — 250만원 통과, 30-40만원 차단</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">가격대 상한을 숫자로 읽음(만원·원). 25만원 미만이면 '채택 소재' 에 고가 소재가 있을 때만 차단</span></div><div class="row"><span class="ix">02</span><span class="p">'티타늄은 단가 때문에 제외' 라는 검토 문장도 위반으로 잡힘</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">소재 매트릭스 · CMF 초안만 봄 — 리스크에서 뺀 소재 언급은 통과</span></div><div class="row"><span class="ix">03</span><span class="p">MoSCoW · 기술 리스크를 검사하지 않음</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">Must · Should · Could · Won't 4칸, 기술 리스크 2개 이상</span></div>
-    </div></div>
-  
-</section>
-<section class="slide" id="s9" aria-label="9. 5단계">
-  <div class="canvas stage">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">STAGE 5</span><span class="pg">09 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-    <aside class="rail"><div class="big">5</div><div class="rail-l">STAGE</div></aside>
-    <div class="head right"><div class="eyebrow">08 — 5단계</div><h2>5단계 <em>발산 · 컨셉 게이트</em></h2>
-    <p class="sub">후보 번호가 '어느 목록의 번호인지' 를 기억하게 했다</p></div>
-    <div class="rows right n3">
-      <div class="rh"><span></span><span>BEFORE · 문제</span><span></span><span>AFTER · 고친 것</span></div>
-      <div class="row"><span class="ix">01</span><span class="p">Phase 5 를 다시 돌려 후보가 바뀌어도 옛 번호 선택 · 최종 컨셉 · 그림이 남아 5+ 가 엉뚱한 컨셉으로 진행</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">후보 목록 서명 저장. 바뀌면 선택은 기록으로, 그림은 images/_이전후보_ 로 옮김(삭제 없음) · 5+·5++ ↻</span></div><div class="row"><span class="ix">02</span><span class="p">진화적 12 · 강제 충돌 12 미검사 · 후보 수 상한 없음</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">A~D 각 3장 · 충돌 12장 · 카드 번호 중복 · 후보 6~8개 · 후보의 #카드 실재 확인</span></div><div class="row"><span class="ix">03</span><span class="p">검증 전에도 gate 가능 · '#N 레퍼런스교체' 는 '재검색 중…' 출력만</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">Phase 5 완료 후에만 gate · 레퍼런스교체는 고칠 곳과 재검사 방법을 안내</span></div>
-    </div></div>
-  <details class="note"><summary>발표자 노트</summary><p>컨셉 게이트를 다시 골라 최종 컨셉이 빠지면 최종 컨셉을 비우고 5+·5++ 를 재검증 표시한다.</p></details>
-</section>
-<section class="slide" id="s10" aria-label="10. 5+단계">
-  <div class="canvas stage">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">STAGE 5+</span><span class="pg">10 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-    <aside class="rail"><div class="big l2">5+</div><div class="rail-l">STAGE</div></aside>
-    <div class="head right"><div class="eyebrow">09 — 5+단계</div><h2>5+단계 <em>감각 경험</em></h2>
-    <p class="sub">사람이 고른 최종 컨셉 하나를 실제로 다루고 있는지 확인</p></div>
-    <div class="rows right n4">
-      <div class="rh"><span></span><span>BEFORE · 문제</span><span></span><span>AFTER · 고친 것</span></div>
-      <div class="row"><span class="ix">01</span><span class="p">5+ 산출물이 검증에 실패해도 5++ 가 열림</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">완료 체인 + 최종 컨셉 기록이 있어야 5++ 진입</span></div><div class="row"><span class="ix">02</span><span class="p">사람이 고른 최종 컨셉이 아닌 다른 후보로 써도 통과</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">'## 최종 컨셉' 에 사람이 고른 '후보 N' 이 있어야 통과</span></div><div class="row"><span class="ix">03</span><span class="p">프롬프트가 요구한 감각 검증 기준 · 의례 4단계를 검사하지 않음</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">감각 검증 기준 3개 · 언박싱 · 세팅 · 사용 · 보관 확인</span></div><div class="row"><span class="ix">04</span><span class="p">최종 컨셉을 바꿔도 5+ 결과가 그대로 '완료'</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">최종 컨셉 변경 시 5+ · 5++ 를 ↻ 재검증 표시</span></div>
-    </div></div>
-  
-</section>
-<section class="slide" id="s11" aria-label="11. 5++단계">
-  <div class="canvas stage">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">STAGE 5++</span><span class="pg">11 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-    <aside class="rail"><div class="big l3">5++</div><div class="rail-l">STAGE</div></aside>
-    <div class="head right"><div class="eyebrow">10 — 5++단계</div><h2>5++단계 <em>형태 7존</em></h2>
-    <p class="sub">존마다 블록을 열어 검사하고, 다른 제품의 템플릿이 끼어들 틈을 막았다</p></div>
-    <div class="rows right n3">
-      <div class="rh"><span></span><span>BEFORE · 문제</span><span></span><span>AFTER · 고친 것</span></div>
-      <div class="row"><span class="ix">01</span><span class="p">'Z1'~'Z7' 글자만 있으면 통과 — 'Z1 Z2 … Z7' 한 줄로도 통과</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">### Z번호 블록마다 IMAGE PROMPT(영어 12단어+) · 📎 URL · 출처 줄 검사 · 형태 언어 요약 1~5줄</span></div><div class="row"><span class="ix">02</span><span class="p">존에 IMAGE PROMPT 가 없으면 케틀용 템플릿(세라믹 · 주방 · 아침)이 지시문에 들어감</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">템플릿 대체 삭제 — 없으면 지시문에 '없음' 으로 드러냄</span></div><div class="row"><span class="ix">03</span><span class="p">Z1 이 비면 Z2 의 프롬프트를 가져다 씀 · 6단계 진입은 파일 존재만 확인</span><span class="ar"><svg viewBox="0 0 24 12"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="f">존 블록을 다음 존 제목에서 끊음 · 6단계는 완료 체인 + 7존 그림 검사</span></div>
-    </div></div>
-  
-</section>
-<section class="slide" id="s12" aria-label="12. 검증">
-  <div class="canvas ">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">VERIFICATION</span><span class="pg">12 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-  <div class="head"><div class="eyebrow">11 — 검증</div><h2>검증 — 회귀 시나리오 43개 전부 통과</h2>
-  <p class="sub">빈 프로젝트에서 0단계부터 6단계 진입까지, 막혀야 할 곳과 열려야 할 곳을 모두 실제 명령으로 돌렸다</p></div>
-  <div class="verify">
-    <div class="chart"><div class="ct">단계별 시나리오 수 (모두 통과)</div><div class="plot"><div class="grid"><span><i>8</i></span><span><i>6</i></span><span><i>4</i></span><span><i>2</i></span><span><i>0</i></span></div><div class="bars"><div class="bar"><span class="v">7</span><span class="b" style="height:87.5%" title="0: 7개"></span><span class="l">0</span></div><div class="bar"><span class="v">6</span><span class="b" style="height:75%" title="1: 6개"></span><span class="l">1</span></div><div class="bar"><span class="v">5</span><span class="b" style="height:62.5%" title="2: 5개"></span><span class="l">2</span></div><div class="bar"><span class="v">2</span><span class="b" style="height:25%" title="3: 2개"></span><span class="l">3</span></div><div class="bar"><span class="v">3</span><span class="b" style="height:37.5%" title="4: 3개"></span><span class="l">4</span></div><div class="bar"><span class="v">5</span><span class="b" style="height:62.5%" title="5: 5개"></span><span class="l">5</span></div><div class="bar"><span class="v">3</span><span class="b" style="height:37.5%" title="5+: 3개"></span><span class="l">5+</span></div><div class="bar"><span class="v">6</span><span class="b" style="height:75%" title="5++·6: 6개"></span><span class="l">5++·6</span></div><div class="bar"><span class="v">6</span><span class="b" style="height:75%" title="재실행: 6개"></span><span class="l">재실행</span></div></div></div></div>
-    <div class="cards">
-      <div class="card"><div class="ci">01</div><div><div class="ch">막혀야 할 곳</div><div class="cd">검증 실패 후 다음 단계 · 교착 전 accept · 다른 후보로 쓴 5+ · 한 줄 Z 나열 · 저가 가격대 티타늄</div></div></div><div class="card"><div class="ci">02</div><div><div class="ch">열려야 할 곳</div><div class="cd">리스크에 쓴 티타늄 · 옛 project.json · 같은 후보로 다시 complete 한 5단계</div></div></div><div class="card"><div class="ci">03</div><div><div class="ch">작업실</div><div class="cd">작업실 점검 ✓ (사람 자리 네 곳 · 문지기 · 🔒 구역 그대로) · 저장점 01 ↔ 04 되돌리기 왕복 확인</div></div></div>
-    </div>
-  </div></div>
-  
-</section>
-<section class="slide" id="s13" aria-label="13. 저장점">
-  <div class="canvas ">
-  <div class="top"><span class="brand">DHS-X-CLI <i>·</i> 점검·수정 보고</span><span class="sec">SAVEPOINTS</span><span class="pg">13 <i>/</i> 14</span></div>
-  <div class="foot">DHS-X-CLI 작업실 · 20261209 점검판</div>
-  <div class="head"><div class="eyebrow">12 — 저장점</div><h2>작업실 규칙대로 — 저장점 다섯 개</h2>
-  <p class="sub">고칠 때마다 저장점을 남겼다. 하네스 코드는 한 덩어리 — 완료 체인이 모든 단계의 문을 같이 바꾸기 때문</p></div>
-  <div class="timeline">
-    <div class="tp"><div class="tn">00</div><div class="tdot"></div><div class="th">원본</div><div class="td">작업실을 받았을 때 (20261118)</div></div><div class="tp"><div class="tn">01</div><div class="tdot"></div><div class="th">하네스 수정 전</div><div class="td">= 원본. 여기로 가면 전부 취소</div></div><div class="tp"><div class="tn">02</div><div class="tdot"></div><div class="th">문지기 수정 전</div><div class="td">하네스 코드 8개 수정 후</div></div><div class="tp"><div class="tn">03</div><div class="tdot"></div><div class="th">규칙서 수정 전</div><div class="td">+ 문지기: init --force · setup 대리 답변 승인 창</div></div><div class="tp on"><div class="tn">04</div><div class="tdot"></div><div class="th">수정 완료</div><div class="td">+ 규칙서: 🔒 구역 밖에만 안내 추가</div></div>
-  </div>
-  <div class="callout warn"><b>기준선 비교 주의</b> 검사가 더 엄격해졌다(2·4·5·5+·5++ 구조 검사). 기준선 산출물을 다시 complete 하면 예전엔 통과하던 항목이 걸릴 수 있다 — '검사가 바뀐 것' 과 '산출물이 바뀐 것' 을 나눠서 본다</div></div>
-  
-</section>
-<section class="slide" id="s14" aria-label="14. 배포">
-  <div class="canvas cover end">
-  <div class="cover-grid">
-    <div class="kicker">DELIVERY · NEXT</div>
-    <h1 class="h1s">배포와 다음 후보</h1>
-    <p class="lede">DHS-X-CLI_작업실_20261209.zip &nbsp;·&nbsp; 저장점 00~04 &nbsp;·&nbsp; 변경내역_20261209.md 동봉</p>
-    <div class="next">
-      <div class="nx"><div class="nn">01</div><div class="nh">6 · 7단계</div><div class="nd">MVP · 검증 단계 검사는 아직 필수 단어 수준</div></div><div class="nx"><div class="nn">02</div><div class="nh">그림 내용</div><div class="nd">7존·4뷰가 같은 제품인지는 사람이 본다 — 하네스는 크기·중복만</div></div><div class="nx"><div class="nn">03</div><div class="nh">Layer 3</div><div class="nd">검색 키가 없으면 공격 검사가 돌지 않는다</div></div>
-    </div>
-  </div></div>
-  
-</section>
-</main>
-<script>
-(function(){
-  var S=[].slice.call(document.querySelectorAll('.slide')), L=[].slice.call(document.querySelectorAll('nav a'));
-  var body=document.body, btn=document.getElementById('mode'), cnt=document.getElementById('count'), i=0;
-  function fromHash(){var m=/^#s(d+)$/.exec(location.hash);return m?Math.min(Math.max(+m[1]-1,0),S.length-1):0}
-  function show(k,push){
-    i=Math.min(Math.max(k,0),S.length-1);
-    S.forEach(function(e,n){e.classList.toggle('active',n===i)});
-    L.forEach(function(a,n){a.classList.toggle('on',n===i)});
-    cnt.textContent=(i+1)+' / '+S.length;
-    if(push!==false&&history.replaceState)history.replaceState(null,'','#s'+(i+1));
-    if(!body.classList.contains('present'))S[i].scrollIntoView();
-  }
-  function cur(){var y=window.scrollY+120,k=0;S.forEach(function(e,n){if(e.offsetTop<=y)k=n});return k}
-  // 슬라이드를 누르면 다음 장, 왼쪽 30% 를 누르면 이전 장
-  S.forEach(function(sec){
-    sec.querySelector('.canvas').addEventListener('click',function(e){
-      if(!body.classList.contains('present'))return;
-      var r=this.getBoundingClientRect();
-      show(e.clientX-r.left<r.width*0.3?i-1:i+1);
-    });
-  });
-  L.forEach(function(a,n){a.addEventListener('click',function(e){e.preventDefault();show(n)})});
-  document.addEventListener('keydown',function(e){
-    if(['INPUT','TEXTAREA','BUTTON'].indexOf(e.target.tagName||'')>=0&&e.key===' ')return;
-    var present=body.classList.contains('present'), k=present?i:cur();
-    if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(e.key)>=0){e.preventDefault();show(k+1)}
-    else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key)>=0){e.preventDefault();show(k-1)}
-    else if(e.key==='Home'){e.preventDefault();show(0)}
-    else if(e.key==='End'){e.preventDefault();show(S.length-1)}
-  });
-  btn.addEventListener('click',function(){
-    var present=body.classList.toggle('present');
-    btn.textContent=present?'전체 보기':'발표 보기';
-    if(!present)S[i].scrollIntoView(); else window.scrollTo(0,0);
-  });
-  window.addEventListener('scroll',function(){
-    if(body.classList.contains('present'))return;
-    var k=cur();i=k;L.forEach(function(a,n){a.classList.toggle('on',n===k)});cnt.textContent=(k+1)+' / '+S.length;
-  },{passive:true});
-  show(fromHash(),false);
-})();
-</script>
-</body>
-</html>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DHS-X-CLI 점검·수정 보고서</title><style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css');
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#DDE5F2;overflow:hidden;font-family:"Pretendard Variable",Pretendard,"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;color:#16224F;-webkit-font-smoothing:antialiased}
+:root{--navy:#16275F;--blue:#2D5BD7;--ink:#16224F;--mut:#7C86A3;--soft:#E1EBFC;--g:linear-gradient(135deg,#16275F,#3563D8)}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0}
+.slide{position:absolute;inset:0;display:none;overflow:hidden;border-radius:6px;box-shadow:0 10px 40px rgba(22,39,95,.18);
+ background:radial-gradient(40% 50% at 92% 4%,#DDF3F6 0,transparent 70%),radial-gradient(45% 60% at 0% 100%,#DCE8FC 0,transparent 70%),
+ radial-gradient(60% 60% at 60% 30%,#EEF3FD 0,transparent 70%),#F5F8FE;padding:70px 72px 60px}
+.slide.on{display:block}
+.slide::before,.slide::after{content:"";position:absolute;border-radius:50%;pointer-events:none;
+ background:linear-gradient(180deg,#fff,#D3E2FB);opacity:.75;filter:blur(1px)}
+.slide::before{width:200px;height:200px;right:-50px;top:-60px;background:linear-gradient(180deg,#fff,#D2EEF0)}
+.slide::after{width:160px;height:160px;left:-50px;bottom:-60px}
+.foot{position:absolute;left:72px;right:72px;bottom:26px;display:flex;justify-content:space-between;font-size:13px;color:var(--mut);z-index:2}
+.kk{font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue)}
+.hd{text-align:center;margin-bottom:38px;position:relative;z-index:1}
+.hd h2{font-size:38px;font-weight:800;margin-top:10px;letter-spacing:-.01em}
+.hd .sub{font-size:17px;color:var(--mut);margin:12px auto 0;max-width:1150px;line-height:1.5}
+.card{background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(30,58,138,.08);position:relative;z-index:1}
+.src{font-size:13px;color:var(--mut);margin-top:14px;position:relative;z-index:1}
+/* cover */
+.sky{position:absolute;inset:0 0 43% 0;background:linear-gradient(180deg,#F4F8FF,#EAF1FD)}
+.sky i{position:absolute;border-radius:50%;background:linear-gradient(180deg,#F2F7FF,#C4D8FA)}
+.sky .s1{width:860px;height:860px;left:70px;top:-70px}.sky .s2{width:480px;height:480px;left:690px;top:330px;background:linear-gradient(180deg,#FBFDFF,#CCDDFB)}
+.sky .s3{width:350px;height:350px;right:90px;top:-80px;background:linear-gradient(180deg,#fff,#C9EFEE)}
+.ck,.co{position:absolute;top:66px;font-size:20px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;z-index:2}
+.ck{left:90px}.co{right:90px}
+.band{position:absolute;left:0;right:0;bottom:0;height:43%;background:#fff;padding:40px 90px;z-index:2}
+.ct div{font-size:78px;font-weight:800;line-height:1.12;letter-spacing:-.02em}.ct .cl1{color:var(--blue)}
+.cs{font-size:24px;font-weight:700;color:#3B4670;margin-top:18px}.ca{position:absolute;right:90px;bottom:44px;font-size:17px;color:var(--mut);text-align:right}
+/* agenda */
+.side{position:absolute;left:0;top:0;bottom:0;width:370px;background:#fff;padding:0 50px 80px;display:flex;flex-direction:column;justify-content:flex-end;z-index:1}
+.side h3{font-size:28px;margin-top:8px}
+.pills{position:absolute;left:370px;right:0;top:0;bottom:0;display:grid;grid-template-columns:repeat(2,430px);grid-template-rows:repeat(var(--rows),96px);
+ grid-auto-flow:column;gap:34px 40px;align-content:center;justify-content:center;z-index:1}
+.pill{background:#fff;border-radius:48px;box-shadow:0 10px 30px rgba(30,58,138,.08);display:flex;align-items:center;gap:22px;padding:0 16px;font-size:22px;font-weight:700}
+.pill b{width:64px;height:64px;border-radius:50%;background:var(--soft);color:var(--blue);display:grid;place-items:center;font-size:18px}
+/* rows */
+.row4{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:28px;margin-top:20px}
+.st{padding:34px 30px;min-height:300px}.st .v{font-size:66px;font-weight:800;color:var(--blue);line-height:1.1}
+.st .l{font-size:19px;font-weight:700;margin-top:14px}.st .d{font-size:15px;color:var(--mut);margin-top:10px;line-height:1.5}
+.hero,.ins{background:var(--g);color:#fff}.hero .v,.hero .l{color:#fff}.hero .d{color:#C9D7FA}
+/* bars */
+.split{display:grid;grid-template-columns:1fr 440px;gap:30px}
+.bars{padding:30px 36px;display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:560px}
+.br{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:16px;font-size:18px;color:#56607D}
+.bl{text-align:right}.bt{display:flex;align-items:center;gap:12px}.bt i{display:block;height:26px;border-radius:13px;background:#C3D3F6}
+.bt em{white-space:nowrap;font-style:normal;font-size:17px;color:var(--mut)}.br.on{color:var(--ink);font-weight:800}.br.on i{background:var(--g)}.br.on em{color:var(--blue);font-weight:800}
+.ins{padding:40px 36px}.ins .v{font-size:76px;font-weight:300;line-height:1.1}.ins .l{font-size:22px;font-weight:800;margin-top:20px}
+.ins .d{font-size:17px;color:#D2DEFB;line-height:1.6;margin-top:16px}
+/* pictogram / matrix left */
+.pl{position:absolute;left:72px;top:90px;width:520px;z-index:1}.pl p{font-size:18px;color:#3B4670;line-height:1.6;margin-top:22px}
+.pl .big{font-size:64px;font-weight:300;color:var(--blue);margin-top:30px}.pl h3{font-size:26px;margin-top:22px}.pl h3.mt{font-size:40px;font-weight:800;margin-top:16px}
+.lg{position:fixed}.pl .lg{position:absolute;top:560px;display:flex;align-items:center;gap:10px;font-size:15px;color:#56607D}
+.lg i{width:16px;height:16px;border-radius:50%;background:var(--soft);display:inline-block;margin-left:16px}.lg i.on{background:var(--g);margin-left:0}
+.pg{position:absolute;right:72px;top:90px;width:800px;height:690px;display:grid;place-items:center}
+.dots{display:grid;grid-template-columns:repeat(var(--c),96px);gap:22px}.dots i{width:96px;height:96px;border-radius:50%;background:var(--soft)}.dots i.on{background:var(--g)}
+/* flow */
+.lanes{display:flex;flex-direction:column;gap:22px}.lane{display:grid;grid-template-columns:150px 1fr;align-items:center;padding:30px 36px}
+.lane b{font-size:22px}.lane.bad b{color:var(--blue)}
+.fsteps{display:grid;grid-template-columns:repeat(4,1fr);position:relative}.fsteps::before{content:"";position:absolute;left:8px;right:12%;top:8px;border-top:2px solid #E2E8F4}
+.fs{position:relative;font-size:16px;color:#56607D}.fs i{display:block;width:16px;height:16px;border-radius:50%;background:var(--soft);margin-bottom:12px;position:relative}
+.fs.last i{background:var(--navy)}.fs.last span{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border-radius:20px;padding:7px 18px}
+.lane.bad .fs.last span,.lane.bad .fs.last i{background:var(--g)}
+/* circles */
+.cirs{display:flex;justify-content:center;gap:110px;margin-top:30px}.cir{width:320px;text-align:center}
+.disc{width:300px;height:300px;margin:0 auto;border-radius:50%;background:#fff;box-shadow:0 0 0 18px rgba(255,255,255,.5),0 14px 40px rgba(30,58,138,.1);display:flex;flex-direction:column;justify-content:center;gap:12px}
+.disc small{font-size:13px;font-weight:800;letter-spacing:.12em;color:#93A9E3}.disc b{font-size:28px;line-height:1.3}
+.cir p{font-size:17px;color:var(--mut);margin-top:34px;line-height:1.55}
+/* chevrons */
+.chvs{display:flex;flex-direction:column;gap:46px;margin-top:10px}.chrow{display:flex;align-items:center}
+.chrow .ar{width:54px;text-align:center;font-size:30px;font-weight:800;flex:none}
+.chv{flex:1;padding:36px 26px 30px;min-height:420px}.chrow.two .chv{min-height:250px;padding:30px 24px 24px}
+.chv .tag{position:absolute;top:-17px;left:50%;transform:translateX(-50%);background:#A9C2F2;color:#fff;font-size:13px;font-weight:800;border-radius:17px;padding:7px 18px;white-space:nowrap;letter-spacing:.05em}
+.bx{background:var(--soft);border-radius:16px;height:170px;display:grid;place-items:center;font-size:66px;font-weight:800;color:var(--blue)}
+.chrow.two .bx{height:78px;font-size:44px}
+.chv b{display:block;font-size:24px;margin-top:24px}.chrow.two .chv b{font-size:22px;margin-top:16px}
+.chv p{font-size:16px;color:var(--mut);line-height:1.55;margin-top:10px}.chv.on{background:var(--soft)}.chv.on .bx{background:#fff}
+/* fixes */
+.fxw{display:flex;gap:28px}.badge{width:250px;flex:none;background:var(--g);color:#fff;padding:30px;display:flex;flex-direction:column;justify-content:space-between;min-height:560px}
+.badge small{font-size:13px;font-weight:800;letter-spacing:.2em}.badge b{font-size:120px;font-weight:300;line-height:1}
+.fxl{flex:1}.fxh{display:grid;grid-template-columns:52px 1fr 48px 1fr;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--mut);margin-bottom:12px}
+.fxh span:first-child{grid-column:2}.fxh span:last-child{grid-column:4;color:var(--blue)}
+.fxr{display:grid;grid-template-rows:repeat(var(--n),1fr);gap:14px;height:530px}
+.fx{display:grid;grid-template-columns:52px 1fr 48px 1fr;align-items:center;padding:14px 22px 14px 16px;font-size:16px;line-height:1.45}
+.fx i{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--blue);font-style:normal;font-weight:800;display:grid;place-items:center;font-size:15px}
+.fx .b{color:var(--mut)}.fx em{font-style:normal;font-size:24px;font-weight:800;color:var(--blue);text-align:center}.fx .a{font-weight:700}
+/* delta */
+.dl{padding:40px 40px 36px;min-height:470px}.dl>b{font-size:22px}.ba{display:grid;grid-template-columns:1fr 1fr;margin-top:40px;font-size:13px;font-weight:800;letter-spacing:.18em;color:var(--mut)}
+.ba span:last-child{color:var(--blue)}.nums{display:flex;align-items:baseline;gap:14px;margin-top:10px}
+.nums s{text-decoration:none;font-size:62px;font-weight:300;color:var(--mut)}.nums em{font-style:normal;font-size:30px;color:var(--mut)}.nums strong{font-size:62px;font-weight:400;color:var(--blue)}
+.chip{display:inline-block;margin-top:26px;border-radius:20px;padding:8px 20px;font-weight:800;font-size:17px;background:var(--soft);color:var(--blue)}.chip.good{background:var(--g);color:#fff}
+.dl p{font-size:16px;color:var(--mut);margin-top:24px;line-height:1.55}
+/* donut */
+.dn{padding:36px 30px;text-align:center;min-height:480px}.dn svg{width:230px;height:230px}
+.dn .tr{fill:none;stroke:var(--soft);stroke-width:13}.dn .ar{fill:none;stroke:#6F92E6;stroke-width:13;stroke-linecap:round}.dn.on .ar{stroke:var(--navy)}
+.dn text{font-size:22px;font-weight:600;fill:var(--blue);font-family:inherit}.dn b{display:block;font-size:22px;margin-top:22px}.dn p{font-size:15px;color:var(--mut);margin-top:10px}
+/* table */
+.tb{padding:22px 26px}.th{display:grid;background:var(--g);color:#fff;border-radius:14px;font-weight:800;font-size:16px;padding:14px 22px;gap:20px}
+.tr{display:grid;gap:20px;padding:30px 22px;border-bottom:1px solid #E2E8F4;font-size:17px;line-height:1.5;align-items:center}.tr:last-child{border:0}
+.tr span:first-child{font-weight:800}.tr em{font-style:normal;background:var(--g);color:#fff;border-radius:16px;padding:5px 16px;font-weight:800;font-size:14px}
+/* timeline */
+.tls{display:grid;grid-template-columns:repeat(var(--n),1fr);position:relative;margin-top:130px}.tls hr{position:absolute;left:0;right:0;top:20px;border:0;border-top:2px solid #D5DFF2}
+.tl{position:relative;padding-right:14px}.pl2{display:inline-block;background:var(--soft);color:var(--blue);font-weight:800;border-radius:20px;padding:9px 26px;font-size:16px;position:relative}
+.tl.now .pl2{background:var(--g);color:#fff}.tl b{display:block;font-size:19px;margin-top:30px}.tl p{font-size:15px;color:var(--mut);margin-top:10px;line-height:1.5}
+/* matrix */
+.mx{position:absolute;right:72px;top:90px;width:820px;height:690px;padding:56px 60px 70px}
+.plane{position:relative;height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;border-radius:4px}
+.plane::before,.plane::after{content:"";position:absolute;background:#DCE3F1}.plane::before{left:50%;top:0;bottom:0;width:2px}.plane::after{top:50%;left:0;right:0;height:2px}
+.q{padding:14px 16px}.q small{font-size:15px;font-weight:800;color:var(--mut)}.q1,.q3{text-align:right}.q.on{background:var(--soft);border-radius:14px}
+.pt{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;z-index:2}
+.pt i{width:22px;height:22px;border-radius:50%;background:#8A93AE;flex:none}.pt span{font-size:15px;color:#56607D}
+.pt.on i{width:36px;height:36px;background:var(--g)}.pt.on span{font-size:17px;font-weight:800;color:var(--blue)}
+.pt{transform:translate(-18px,-50%)}
+.ya{position:absolute;left:0;right:0;text-align:center;font-size:15px;color:#56607D}.ya.t{top:18px}.ya.b{bottom:40px}
+.xa{position:absolute;left:60px;right:60px;bottom:14px;display:flex;justify-content:space-between;font-size:15px;color:#56607D}
+/* ui */
+#ui{position:fixed;left:0;right:0;bottom:0;height:4px;background:rgba(22,39,95,.08);z-index:9}#bar{height:100%;background:var(--g);width:0;transition:width .25s}
+#cnt{position:fixed;right:16px;bottom:12px;font:600 13px/1 sans-serif;color:#5E6A8C;z-index:9;background:rgba(255,255,255,.8);padding:6px 10px;border-radius:12px}
+#hint{position:fixed;left:16px;bottom:12px;font:12px/1 sans-serif;color:#7C86A3;z-index:9;background:rgba(255,255,255,.8);padding:7px 10px;border-radius:12px;transition:opacity 1s}
+body.ov{overflow:auto}body.ov #stage{position:static;transform:none!important;width:auto;height:auto;display:grid;grid-template-columns:repeat(auto-fill,400px);gap:22px;padding:24px;justify-content:center}
+body.ov .slide{display:block;position:relative;width:1600px;height:900px;transform:scale(.25);transform-origin:0 0;margin:0 -1200px -675px 0;cursor:pointer}
+@media print{@page{size:1600px 900px;margin:0}html,body{overflow:visible;background:#fff}#ui,#cnt,#hint{display:none}
+ #stage{position:static;transform:none!important}.slide{display:block!important;position:relative;page-break-after:always;box-shadow:none;border-radius:0}}
+</style></head><body><div id="stage"><section class="slide l-cover"><div class="sky"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div><div class="ck">Review Report</div><div class="co">제품디자인프로젝트</div><div class="band"><div class="ct"><div class="cl0">DHS-X-CLI</div><div class="cl1">점검·수정 보고서</div></div><div class="cs">0~7 모든 단계마다 &#x27;막혀야 할 때 막히는가&#x27; 를 다시 세웠다</div><div class="ca">제품디자인프로젝트_디자인공학과 20244816_이가빈</div></div></section><section class="slide l-agenda"><aside class="side"><div class="kk">Contents</div><h3>보고 개요</h3></aside><div class="pills" style="--rows:3"><div class="pill"><b>01</b><span>한눈에 보는 결과</span></div><div class="pill"><b>02</b><span>단계의 문 · 완료 체인</span></div><div class="pill"><b>03</b><span>단계별 수정 0 → 7</span></div><div class="pill"><b>04</b><span>검증 결과</span></div><div class="pill"><b>05</b><span>적용 방법과 남겨 둔 것</span></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>02</span></div></section><section class="slide l-stats"><header class="hd"><div class="kk">Summary</div><h2>모든 단계의 문을 다시 달았다</h2><p class="sub">가장 큰 구멍은 &#x27;검증이 실패해도 다음 단계가 열리던 것&#x27;. 10주차 기준선 project.json·조별 outputs 는 그대로 읽힌다.</p></header><div class="row4" style="--n:4"><div class="card st"><div class="v">10</div><div class="l">점검한 단계</div><div class="d">0 · 1 · 2 · 3 · 4 · 5 · 5+ · 5++ · 6 · 7</div></div><div class="card st"><div class="v">46</div><div class="l">고친 결함</div><div class="d">0~5++ 34 · 6·7단계와 공통 12</div></div><div class="card st"><div class="v">11</div><div class="l">바뀐 파일</div><div class="d">하네스 8 · 문지기 1 · 규칙서 1 · 스킬 양식 1</div></div><div class="card st hero"><div class="v">59/59</div><div class="l">회귀 시나리오 통과</div><div class="d">0단계 → 7단계 완료까지</div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>03</span></div></section><section class="slide l-bars"><header class="hd"><div class="kk">Where</div><h2>수정이 가장 많았던 곳은 5++ 와 7단계</h2></header><div class="split"><div class="card bars"><div class="br"><span class="bl">0단계</span><span class="bt"><i style="width:80.0%"></i><em>4건</em></span></div><div class="br"><span class="bl">1단계</span><span class="bt"><i style="width:80.0%"></i><em>4건</em></span></div><div class="br"><span class="bl">2단계</span><span class="bt"><i style="width:60.0%"></i><em>3건</em></span></div><div class="br"><span class="bl">3단계</span><span class="bt"><i style="width:40.0%"></i><em>2건</em></span></div><div class="br"><span class="bl">4단계</span><span class="bt"><i style="width:60.0%"></i><em>3건</em></span></div><div class="br"><span class="bl">5단계</span><span class="bt"><i style="width:60.0%"></i><em>3건</em></span></div><div class="br"><span class="bl">5+단계</span><span class="bt"><i style="width:80.0%"></i><em>4건</em></span></div><div class="br on"><span class="bl">5++단계</span><span class="bt"><i style="width:100.0%"></i><em>5건</em></span></div><div class="br"><span class="bl">6단계</span><span class="bt"><i style="width:80.0%"></i><em>4건</em></span></div><div class="br on"><span class="bl">7단계</span><span class="bt"><i style="width:100.0%"></i><em>5건</em></span></div></div><div class="card ins"><div class="v">5건씩</div><div class="l">5++ 형태 7존 · 7단계 검증</div><div class="d">두 단계 모두 &#x27;단어 몇 개만 있으면 통과&#x27; 하던 검사를 블록 · 번호 · 숫자 단위로 다시 짰다.</div></div></div><div class="src">보고서에 실은 대표 수정 37건 기준 (전체 고친 결함 46건)</div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>04</span></div></section><section class="slide l-pictogram"><div class="pl"><div class="kk">Files</div><div class="big">11개 중 8개</div><h3>바뀐 파일 대부분은 하네스 코드</h3><p>문지기는 위험 명령에 사람 승인을 묻는 규칙 두 개만 더했고, 규칙서는 🔒 구역 밖에 안내만, 스킬 양식은 6·7단계 제목을 검사 기준과 맞췄다.</p><div class="lg"><i class="on"></i>하네스 코드 8<i></i>문지기 · 규칙서 · 스킬 양식 3</div></div><div class="card pg"><div class="dots" style="--c:6"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>05</span></div></section><section class="slide l-flow"><header class="hd"><div class="kk">Core Fix</div><h2>단계의 문은 &#x27;완료&#x27; 로만 열린다</h2></header><div class="lanes"><div class="card lane bad"><b>예전</b><div class="fsteps"><div class="fs"><i></i><span>run --phase 1</span></div><div class="fs"><i></i><span>산출물 저장</span></div><div class="fs"><i></i><span>complete ✗ 검증 실패</span></div><div class="fs last"><i></i><span>run --phase 2 열림</span></div></div></div><div class="card lane good"><b>지금</b><div class="fsteps"><div class="fs"><i></i><span>run --phase 1</span></div><div class="fs"><i></i><span>산출물 저장</span></div><div class="fs"><i></i><span>complete ✗ 검증 실패</span></div><div class="fs last"><i></i><span>run --phase 2 [중단]</span></div></div></div><div class="card lane good"><b>재실행</b><div class="fsteps"><div class="fs"><i></i><span>앞 단계 다시 complete</span></div><div class="fs"><i></i><span>뒤 단계 ↻ 표시</span></div><div class="fs"><i></i><span>status 가 다음 명령 안내</span></div><div class="fs last"><i></i><span>complete 로 재검증</span></div></div></div></div><div class="src">project.json 의 phases 에 completed · stale 을 기록하고, status 는 ✓ 완료 / △ 검증 미통과 / ↻ 재검증 필요 로 보여준다</div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>06</span></div></section><section class="slide l-circles"><header class="hd"><div class="kk">Principles</div><h2>세 가지 원칙으로 고쳤다</h2><p class="sub">모든 단계의 수정은 아래 세 가지 중 하나로 설명된다.</p></header><div class="cirs"><div class="cir"><div class="disc"><small>POINT 01</small><b>막혀야 할 때<br>막힌다</b></div><p>검증 실패 · 앞 단계 미완료면 다음 단계를 열지 않는다</p></div><div class="cir"><div class="disc"><small>POINT 02</small><b>검사는<br>내용으로</b></div><p>단어 · 글자 수가 아니라 번호 · 구조 · 숫자를 읽는다</p></div><div class="cir"><div class="disc"><small>POINT 03</small><b>사람의 선택을<br>기억한다</b></div><p>후보 서명 · 최종 컨셉 · 승인 기록을 남기고 지우지 않는다</p></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>07</span></div></section><section class="slide l-chevrons"><header class="hd"><div class="kk">Stage Map</div><h2>0 → 7 단계별 핵심 수정</h2></header><div class="chvs"><div class="chrow two" style="--n:5"><div class="card chv"><span class="tag">Stage</span><div class="bx">0</div><b>init · 헌장</b><p>헌장을 지우거나 비워 두지 않게</p></div><span class="ar">»</span><div class="card chv"><span class="tag">Stage</span><div class="bx">1</div><b>시장 탐색</b><p>검증을 글자 수 → 내용으로</p></div><span class="ar">»</span><div class="card chv"><span class="tag">Stage</span><div class="bx">2</div><b>여정 · 사용 의례</b><p>여정 구조 검사, 예외 승인 좁힘</p></div><span class="ar">»</span><div class="card chv"><span class="tag">Stage</span><div class="bx">3</div><b>정의</b><p>성공 기준 세는 법을 하나로</p></div><span class="ar">»</span><div class="card chv"><span class="tag">Stage</span><div class="bx">4</div><b>소재 · CMF</b><p>가격을 숫자로 읽기</p></div></div><div class="chrow two" style="--n:5"><div class="card chv"><span class="tag">Stage</span><div class="bx">5</div><b>발산 · 컨셉 게이트</b><p>후보 목록 서명 기억</p></div><span class="ar">»</span><div class="card chv"><span class="tag">Stage</span><div class="bx">5+</div><b>감각 경험</b><p>최종 컨셉 하나 확인</p></div><span class="ar">»</span><div class="card chv"><span class="tag">Stage</span><div class="bx">5++</div><b>형태 7존</b><p>7존을 존마다 검사</p></div><span class="ar">»</span><div class="card chv"><span class="tag">Stage</span><div class="bx">6</div><b>MVP</b><p>세 단어 → 섹션 검사</p></div><span class="ar">»</span><div class="card chv on"><span class="tag">Stage</span><div class="bx">7</div><b>테스트·검증</b><p>6단계 KPI 를 번호로 측정</p></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>08</span></div></section><section class="slide l-fixes"><header class="hd"><h2>init · setup · 헌장</h2><p class="sub">프로젝트를 만들고 헌장을 쓰는 자리. 지우지 않고, 비워 두지 않고, AI 가 대신 답하지 않게</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>0</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:4"><div class="card fx"><i>1</i><span class="b">같은 이름으로 init 을 다시 치면 project.json 을 새로 써서 헌장·완료 기록·게이트 선택이 사라짐</span><em>→</em><span class="a">있으면 멈춤. --force 일 때만 새로 만들고 기존 project.json 은 백업 · --force 는 사람 승인</span></div><div class="card fx"><i>2</i><span class="b">쉼표 없는 답이 문자열로 저장 → [:3] 이 글자를 잘라 검색어가 &#x27;w a r&#x27;</span><em>→</em><span class="a">brand_dna · 성공 기준 · 금지어는 항상 목록. 옛 프로젝트도 읽을 때 정규화</span></div><div class="card fx"><i>3</i><span class="b">빈 칸이 저장되고 Phase 1 에서야 막힘 · 다시 하면 확인 없이 덮어씀</span><em>→</em><span class="a">필수 칸 · 성공 기준 5개 · 가격대 숫자 검사. Enter = 기존 값 유지, 바뀌면 저장 확인</span></div><div class="card fx"><i>4</i><span class="b">--project 를 무시하고 가장 최근에 바뀐 폴더를 잡음 · AI 가 setup 에 답을 흘려 넣을 수 있음</span><em>→</em><span class="a">outputs/.current 에 현재 프로젝트 기록 · printf | setup 은 훅이 사람 승인을 받음</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>09</span></div></section><section class="slide l-fixes"><header class="hd"><h2>시장 탐색</h2><p class="sub">검증 기준을 &#x27;글자 수&#x27; 에서 &#x27;내용&#x27; 으로. 경고는 진짜일 때만</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>1</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:4"><div class="card fx"><i>1</i><span class="b">시장 기회를 출현 횟수로 셈 — &#x27;기회 1&#x27; 을 세 번 써도 통과</span><em>→</em><span class="a">서로 다른 번호 기회 1 · 2 · 3 이 모두 있어야 통과</span></div><div class="card fx"><i>2</i><span class="b">Layer 3: 검색 결과가 3개 이상이면 무조건 &#x27;유사 사례&#x27; · complete 할 때마다 경고 섹션이 쌓임</span><em>→</em><span class="a">자리표시자 제외, 핵심어 3개 이상 겹칠 때만 경고(한글 포함) · 같은 섹션을 바꿔 끼움</span></div><div class="card fx"><i>3</i><span class="b">skills/*.md 를 읽어 놓고 프롬프트에 넣지 않음 — 스킬이 하네스에 닿지 않았음</span><em>→</em><span class="a">단계별 &#x27;반드시 읽을 스킬 파일&#x27; 과 충돌 시 우선순위(CLAUDE.md 우선)를 지시문에 넣음</span></div><div class="card fx"><i>4</i><span class="b">검색어에 2025 가 박혀 있음</span><em>→</em><span class="a">실행 연도를 씀</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>10</span></div></section><section class="slide l-fixes"><header class="hd"><h2>여정 · 사용 의례</h2><p class="sub">필수 단어 3개만 보던 단계에 실제 구조 검사를 붙이고, 사람의 예외 승인 자리를 좁혔다</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>2</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:3"><div class="card fx"><i>1</i><span class="b">&#x27;페르소나&#x27; · &#x27;사용 의례&#x27; · &#x27;페인포인트&#x27; 단어만 있으면 통과</span><em>→</em><span class="a">페르소나 2명 · 준비 → 사용 → 마무리 · 페인포인트 1·2·3 검사 — 프롬프트 표기도 같게</span></div><div class="card fx"><i>2</i><span class="b">의례 검색어가 &#x27;morning ritual slow living&#x27; 으로 고정 (케틀 예제의 흔적)</span><em>→</em><span class="a">제품 중립 검색어 — 헌장의 제품명과 감성어로만 만든다</span></div><div class="card fx"><i>3</i><span class="b">resolve accept: 가 한 번도 막히지 않은 단계, 산출물이 없는 단계도 &#x27;완료&#x27; 처리</span><em>→</em><span class="a">[사람의 판단 필요] 교착(같은 항목 2회 연속)에서만 받음 · scope= 는 조사 단계(1·2·4)만</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>11</span></div></section><section class="slide l-fixes"><header class="hd"><h2>정의 (POV · VPR · SD)</h2><p class="sub">같은 개념을 두 곳에서 다르게 재던 기준을 하나로</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>3</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:2"><div class="card fx"><i>1</i><span class="b">성공 기준을 문서 전체의 번호 목록으로 셈 — POV · VPR 번호만으로 5개가 채워짐</span><em>→</em><span class="a">&#x27;성공 기준&#x27; 섹션 안의 항목(목록·표 행)만 셈. 프롬프트에도 그렇게 적음</span></div><div class="card fx"><i>2</i><span class="b">5단계 진입 검사만 &#x27;Sensory Differentiation&#x27; 대소문자를 따짐 — 검증기 통과 후 5단계에서 막힘</span><em>→</em><span class="a">진입 검사 · 검증기 · 설치 프로그램 준비 화면이 같은 기준(대소문자 무관)</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>12</span></div></section><section class="slide l-fixes"><header class="hd"><h2>소재 · CMF</h2><p class="sub">가격 검사가 숫자를 읽게 하고, 프롬프트가 요구한 항목을 검사로 옮겼다</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>4</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:3"><div class="card fx"><i>1</i><span class="b">가격 검사가 가격대에 문자열 &#x27;25&#x27; 가 있는지만 봄 — 250만원 통과, 30-40만원 차단</span><em>→</em><span class="a">가격대 상한을 숫자로 읽음(만원·원). 25만원 미만이면 &#x27;채택 소재&#x27; 에 고가 소재가 있을 때만 차단</span></div><div class="card fx"><i>2</i><span class="b">&#x27;티타늄은 단가 때문에 제외&#x27; 라는 검토 문장도 위반으로 잡힘</span><em>→</em><span class="a">소재 매트릭스 · CMF 초안만 봄 — 리스크에서 뺀 소재 언급은 통과</span></div><div class="card fx"><i>3</i><span class="b">MoSCoW · 기술 리스크를 검사하지 않음</span><em>→</em><span class="a">Must · Should · Could · Won&#x27;t 4칸, 기술 리스크 2개 이상</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>13</span></div></section><section class="slide l-fixes"><header class="hd"><h2>발산 · 컨셉 게이트</h2><p class="sub">후보 번호가 &#x27;어느 목록의 번호인지&#x27; 를 기억하게 했다</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>5</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:3"><div class="card fx"><i>1</i><span class="b">Phase 5 를 다시 돌려 후보가 바뀌어도 옛 번호 선택 · 최종 컨셉 · 그림이 남아 5+ 가 엉뚱한 컨셉으로 진행</span><em>→</em><span class="a">후보 목록 서명 저장. 바뀌면 선택은 기록으로, 그림은 images/_이전후보_ 로 옮김(삭제 없음) · 5+·5++ ↻</span></div><div class="card fx"><i>2</i><span class="b">진화적 12 · 강제 충돌 12 미검사 · 후보 수 상한 없음</span><em>→</em><span class="a">A~D 각 3장 · 충돌 12장 · 카드 번호 중복 · 후보 6~8개 · 후보의 #카드 실재 확인</span></div><div class="card fx"><i>3</i><span class="b">검증 전에도 gate 가능 · &#x27;#N 레퍼런스교체&#x27; 는 &#x27;재검색 중…&#x27; 출력만</span><em>→</em><span class="a">Phase 5 완료 후에만 gate · 레퍼런스교체는 고칠 곳과 재검사 방법을 안내</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>14</span></div></section><section class="slide l-fixes"><header class="hd"><h2>감각 경험</h2><p class="sub">사람이 고른 최종 컨셉 하나를 실제로 다루고 있는지 확인</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>5+</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:4"><div class="card fx"><i>1</i><span class="b">5+ 산출물이 검증에 실패해도 5++ 가 열림</span><em>→</em><span class="a">완료 체인 + 최종 컨셉 기록이 있어야 5++ 진입</span></div><div class="card fx"><i>2</i><span class="b">사람이 고른 최종 컨셉이 아닌 다른 후보로 써도 통과</span><em>→</em><span class="a">&#x27;최종 컨셉&#x27; 에 사람이 고른 &#x27;후보 N&#x27; 이 있어야 통과</span></div><div class="card fx"><i>3</i><span class="b">프롬프트가 요구한 감각 검증 기준 · 의례 4단계를 검사하지 않음</span><em>→</em><span class="a">감각 검증 기준 3개 · 언박싱 · 세팅 · 사용 · 보관 확인</span></div><div class="card fx"><i>4</i><span class="b">최종 컨셉을 바꿔도 5+ 결과가 그대로 &#x27;완료&#x27;</span><em>→</em><span class="a">최종 컨셉 변경 시 5+ · 5++ 를 ↻ 재검증 표시</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>15</span></div></section><section class="slide l-fixes"><header class="hd"><h2>형태 7존</h2><p class="sub">존마다 블록을 열어 검사하고, 다른 제품의 기본 문장이 끼어들 틈을 막았다</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>5++</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:5"><div class="card fx"><i>1</i><span class="b">존 이름 &#x27;Z1&#x27;~&#x27;Z7&#x27; 글자만 있으면 통과 — &#x27;Z1 Z2 … Z7&#x27; 한 줄만 써도 통과</span><em>→</em><span class="a">존 7개를 하나씩 열어 존 제목 · 이미지 프롬프트(영어 12단어 이상) · 레퍼런스 URL · 출처 줄을 검사</span></div><div class="card fx"><i>2</i><span class="b">이미지 프롬프트가 빠진 존은 케틀용 기본 문장(세라믹 · 주방 · 아침)으로 지시문이 채워짐</span><em>→</em><span class="a">기본 문장 대체를 없앰 — 빠진 존은 지시문에 &#x27;없음&#x27; 으로 드러냄</span></div><div class="card fx"><i>3</i><span class="b">Z1 에 프롬프트가 없으면 Z2 의 프롬프트를 가져다 씀</span><em>→</em><span class="a">존 블록을 다음 존 제목에서 끊어, 존끼리 섞이지 않게 함</span></div><div class="card fx"><i>4</i><span class="b">&#x27;형태 언어 요약&#x27; 제목만 있으면 통과 — 내용이 비어 있어도 통과</span><em>→</em><span class="a">형태 언어 요약의 원칙이 1~5줄인지 검사 — 다음 단계 MVP 목업의 기준이 되므로</span></div><div class="card fx"><i>5</i><span class="b">6단계 진입 검사가 5+ · 5++ 결과 파일이 있는지만 확인</span><em>→</em><span class="a">5+ · 5++ 가 검증을 통과해 완료되고 7존 그림 검사까지 통과해야 6단계가 열림</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>16</span></div></section><section class="slide l-fixes"><header class="hd"><h2>MVP · 감각 프로토타입</h2><p class="sub">세 단어 검사를 섹션 검사로. 최종 컨셉 · 형태 언어 · 감각 기준이 MVP 까지 내려오게</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>6</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:4"><div class="card fx"><i>1</i><span class="b">&#x27;MVP&#x27; · &#x27;감각 프로토타입&#x27; · &#x27;KPI&#x27; 세 단어만 있으면 통과 — &#x27;KPI&#x27; 한 단어로 KPI 3개가 채워짐</span><em>→</em><span class="a">Must-have 3~5 · 제외 항목 · 소재 목업 3종(비용) · 블라인드 방법 · Week 1·2 · KPI 1·2·3 을 섹션마다 셈</span></div><div class="card fx"><i>2</i><span class="b">KPI 가 &#x27;조용하게&#x27; 처럼 숫자 없이도 통과</span><em>→</em><span class="a">KPI 셋 모두 숫자 목표 (&#x27;70% 이상&#x27;, &#x27;45dB 이하&#x27;)</span></div><div class="card fx"><i>3</i><span class="b">다른 후보로 MVP 를 짜도 통과</span><em>→</em><span class="a">&#x27;MVP 정의&#x27; 에 사람이 고른 &#x27;후보 N&#x27; 확인</span></div><div class="card fx"><i>4</i><span class="b">후보 그림 경로를 모아 놓고 지시문에 싣지 않음 — 한 번도 전달 안 됨</span><em>→</em><span class="a">최종 컨셉 + 5++ 형태 언어 + 5+ 감각 기준을 지시문에 싣고 &#x27;형태 언어 반영&#x27; 필수</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>17</span></div></section><section class="slide l-fixes"><header class="hd"><h2>테스트 · 시장 검증</h2><p class="sub">6단계에서 약속한 KPI 를 7단계가 실제로 재도록 번호로 이었다</p></header><div class="fxw"><div class="card badge"><small>STAGE</small><b>7</b></div><div class="fxl"><div class="fxh"><span>BEFORE · 문제</span><span>AFTER · 고친 것</span></div><div class="fxr" style="--n:5"><div class="card fx"><i>1</i><span class="b">&#x27;테스트&#x27; · &#x27;PSM&#x27; · &#x27;GTM&#x27; 세 단어만 — &#x27;테스트&#x27; 는 어느 문서에나 있음</span><em>→</em><span class="a">블라인드 촉각 테스트 참가자 5명+ · 항목 3+ · 사용 의례 관찰 4단계</span></div><div class="card fx"><i>2</i><span class="b">6단계 KPI 와 7단계 검증이 끊겨 있음</span><em>→</em><span class="a">&#x27;KPI 검증&#x27; 에 6단계 KPI 번호가 모두 있어야 통과</span></div><div class="card fx"><i>3</i><span class="b">PSM 이 단어 하나</span><em>→</em><span class="a">Q1~Q4 네 질문 + 검증 가격 범위가 헌장 가격대 상한을 포함</span></div><div class="card fx"><i>4</i><span class="b">GTM · Next Steps 구조 검사 없음</span><em>→</em><span class="a">GTM 타겟 · 채널 · 핵심 메시지 + Next Steps 3개</span></div><div class="card fx"><i>5</i><span class="b">KPI 목표 · PSM 가격 줄이 &#x27;출처 없는 통계&#x27; 로 걸릴 수 있음</span><em>→</em><span class="a">6·7단계 목표 · 가격 질문 줄은 출처 검사에서 뺌. 결과 수치는 지어내지 않고 &#x27;합격선&#x27; 으로</span></div></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>18</span></div></section><section class="slide l-chevrons"><header class="hd"><div class="kk">Chain</div><h2>끊겨 있던 5+ → 7 을 한 줄로 이었다</h2><p class="sub">감각 기준이 KPI 가 되고, KPI 가 같은 번호로 측정된다. 최종 컨셉이 바뀌면 6·7 도 ↻ 재검증</p></header><div class="chvs"><div class="chrow" style="--n:4"><div class="card chv"><span class="tag">5+</span><div class="bx">기준</div><b>감각 검증 기준</b><p>3개 이상<br>블라인드로 잴 수 있게</p></div><span class="ar">»</span><div class="card chv"><span class="tag">5++</span><div class="bx">형태</div><b>형태 언어 요약</b><p>1~5줄<br>목업 부위마다 반영</p></div><span class="ar">»</span><div class="card chv"><span class="tag">6</span><div class="bx">KPI</div><b>KPI 1 · 2 · 3</b><p>숫자 목표<br>&#x27;70% 이상&#x27;</p></div><span class="ar">»</span><div class="card chv on"><span class="tag">7</span><div class="bx">측정</div><b>KPI 검증</b><p>같은 번호로<br>측정 방법 · 합격선</p></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>19</span></div></section><section class="slide l-delta"><header class="hd"><div class="kk">Before → After</div><h2>검사가 촘촘해졌다</h2></header><div class="row4" style="--n:3"><div class="card dl"><b>6단계 검사 항목</b><div class="ba"><span>BEFORE</span><span>AFTER</span></div><div class="nums"><s>3개</s><em>→</em><strong>9개</strong></div><span class="chip good">+200%</span><p>세 단어 → 후보 · 목업 · 블라인드 · 일정 · KPI 숫자 등 9개</p></div><div class="card dl"><b>7단계 검사 항목</b><div class="ba"><span>BEFORE</span><span>AFTER</span></div><div class="nums"><s>3개</s><em>→</em><strong>8개</strong></div><span class="chip good">+167%</span><p>세 단어 → 참가자 · 의례 관찰 · KPI 연결 · PSM 범위 등 8개</p></div><div class="card dl"><b>5++ 형태 검사 단위</b><div class="ba"><span>BEFORE</span><span>AFTER</span></div><div class="nums"><s>1곳</s><em>→</em><strong>7곳</strong></div><span class="chip good">+600%</span><p>파일 전체 한 번 → 7개 존을 하나씩 따로</p></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>20</span></div></section><section class="slide l-donut"><header class="hd"><div class="kk">Verification</div><h2>세 가지 검사를 모두 통과했다</h2><p class="sub">업데이트 팩과 작업실 두 곳에서 같은 결과.</p></header><div class="row4" style="--n:3"><div class="card dn on"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="ar" cx="60" cy="60" r="52" stroke-dasharray="326.7 326.7" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle">59/59</text></svg><b>회귀 시나리오</b><p>0단계 → 7단계 완료</p></div><div class="card dn"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="ar" cx="60" cy="60" r="52" stroke-dasharray="326.7 326.7" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle">통과</text></svg><b>작업실 규칙 검사</b><p>workshop_check · 🔒 구역 그대로</p></div><div class="card dn"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="ar" cx="60" cy="60" r="52" stroke-dasharray="326.7 326.7" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle">통과</text></svg><b>되돌리기 확인</b><p>설치 → 저장점 복원 왕복</p></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>21</span></div></section><section class="slide l-table"><header class="hd"><div class="kk">Verification</div><h2>회귀 시나리오 59개 전부 통과</h2></header><div class="card tb"><div class="th" style="grid-template-columns:1fr 3.2fr 0.8fr"><span>구분</span><span>확인한 것</span><span>결과</span></div><div class="tr" style="grid-template-columns:1fr 3.2fr 0.8fr"><span>막혀야 할 곳</span><span>검증 실패 후 다음 단계 · 교착 전 accept · 다른 후보로 쓴 5+·6 · 한 줄 Z 나열 · 숫자 없는 KPI · 6단계 KPI 빠진 7단계 · 헌장 밖 PSM 범위</span><span><em>차단</em></span></div><div class="tr" style="grid-template-columns:1fr 3.2fr 0.8fr"><span>열려야 할 곳</span><span>리스크에 쓴 티타늄 · 옛 project.json · 같은 후보로 다시 complete 한 5단계</span><span><em>통과</em></span></div><div class="tr" style="grid-template-columns:1fr 3.2fr 0.8fr"><span>작업실</span><span>작업실 점검 (사람 자리 네 곳 · 문지기 · 잠금 구역 그대로) · 저장점 되돌리기 왕복</span><span><em>통과</em></span></div></div><div class="src">빈 프로젝트에서 0단계부터 7단계 완료까지 실제 명령으로 돌림</div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>22</span></div></section><section class="slide l-timeline"><header class="hd"><div class="kk">Savepoints</div><h2>고칠 때마다 저장점을 남겼다</h2></header><div class="tls" style="--n:7"><hr><div class="tl done"><span class="pl2">00</span><b>원본</b><p>받았을 때</p></div><div class="tl done"><span class="pl2">01</span><b>하네스 수정 전</b><p>= 원본</p></div><div class="tl done"><span class="pl2">02</span><b>문지기 수정 전</b><p>하네스 8개 수정 후</p></div><div class="tl done"><span class="pl2">03</span><b>규칙서 수정 전</b><p>+ 승인 창</p></div><div class="tl done"><span class="pl2">04</span><b>0~5++ 완료</b><p>+ 규칙서 안내</p></div><div class="tl done"><span class="pl2">05</span><b>6·7 수정 전</b><p>= 04</p></div><div class="tl now"><span class="pl2">06</span><b>0~7 완료</b><p>+ 6·7단계</p></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>23</span></div></section><section class="slide l-chevrons"><header class="hd"><div class="kk">Delivery</div><h2>받은 뒤 이렇게 적용한다</h2><p class="sub">되돌리고 싶으면 python tools/savepoint.py restore 05 (6·7만 취소) · restore 01 (전부 취소)</p></header><div class="chvs"><div class="chrow" style="--n:4"><div class="card chv"><span class="tag">Step 1</span><div class="bx">ZIP</div><b>작업실 받기</b><p>DHS-X-CLI_작업실_20261215.zip<br>저장점 00~06 · 변경내역 동봉</p></div><span class="ar">»</span><div class="card chv"><span class="tag">Step 2</span><div class="bx">✓</div><b>규칙 검사</b><p>python tools/workshop_check.py<br>사람이 고르는 자리 · 문지기 확인</p></div><span class="ar">»</span><div class="card chv"><span class="tag">Step 3</span><div class="bx">표</div><b>단계 표 보기</b><p>python dhs.py status<br>✓ 완료 · △ 미통과 · ↻ 재검증</p></div><span class="ar">»</span><div class="card chv on"><span class="tag">Step 4</span><div class="bx">↻</div><b>기준선 다시 완료</b><p>검사가 엄격해져 걸리면<br>&#x27;검사가 바뀐 것&#x27;과 &#x27;산출물이 바뀐 것&#x27;을 나눠 본다</p></div></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>24</span></div></section><section class="slide l-matrix"><div class="pl"><div class="kk">Next</div><h3 class="mt">남겨 둔 세 가지</h3><p>0~7단계 수정은 끝났다. 아래는 일부러 사람이 보게 둔 자리와 환경 문제다. 순서 제안은 03 → 01 → 02.</p></div><div class="card mx"><div class="ya t">↑ 영향이 크다</div><div class="plane"><div class="q q0 on"><small>먼저 할 것</small></div><div class="q q1"><small>계획해서 할 것</small></div><div class="q q2"><small>틈날 때</small></div><div class="q q3"><small>미룰 것</small></div><div class="pt on" style="left:20.0%;top:34.0%"><i></i><span>03 검색 키 없으면 Layer 3 멈춤 → 알림</span></div><div class="pt on" style="left:40.0%;top:14.0%"><i></i><span>01 7단계 실제 테스트 결과 기록 · 판정</span></div><div class="pt" style="left:62.0%;top:64.0%"><i></i><span>02 7존·4뷰가 같은 제품인지 확인</span></div></div><div class="ya b">↓ 영향이 작다</div><div class="xa"><span>← 작업이 작다</span><span>작업이 크다 →</span></div></div><div class="foot"><span>DHS-X-CLI 작업실 · 0~7단계 점검·수정 보고</span><span>25</span></div></section><section class="slide l-closing"><div class="sky"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div><div class="ck">Thank you</div><div class="co">제품디자인프로젝트</div><div class="band"><div class="ct"><div class="cl0">감사합니다</div></div><div class="cs">웹 발표 · gb041124-blip.github.io/dhs-x-cli-report</div><div class="ca">제품디자인프로젝트_디자인공학과 20244816_이가빈</div></div></section></div><div id="ui"><div id="bar"></div></div><div id="cnt"></div><div id="hint">오른쪽 클릭 = 다음 · 왼쪽 클릭 = 이전 · F 전체 화면 · O 전체 보기</div><script>
+const S=[...document.querySelectorAll('.slide')],st=document.getElementById('stage');let i=0;
+function fit(){if(document.body.classList.contains('ov'))return;const k=Math.min(innerWidth/1600,innerHeight/900)*.96;
+ st.style.transform=`translate(${-800*k}px,${-450*k}px) scale(${k})`}
+function go(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,j)=>s.classList.toggle('on',j===i));
+ document.getElementById('cnt').textContent=(i+1)+' / '+S.length;document.getElementById('bar').style.width=(100*(i+1)/S.length)+'%';
+ history.replaceState(null,'','#'+(i+1))}
+addEventListener('resize',fit);
+addEventListener('click',e=>{if(document.body.classList.contains('ov')){const s=e.target.closest('.slide');if(s){document.body.classList.remove('ov');fit();go(S.indexOf(s))}return}
+ if(e.clientX<innerWidth*.3)go(i-1);else go(i+1)});
+addEventListener('keydown',e=>{const k=e.key;if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();go(i+1)}
+ else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();go(i-1)}else if(k==='Home')go(0);else if(k==='End')go(S.length-1);
+ else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+ else if(k==='o'||k==='O'){document.body.classList.toggle('ov');if(!document.body.classList.contains('ov'))fit();else st.style.transform=''}});
+setTimeout(()=>{const h=document.getElementById('hint');if(h)h.style.opacity=0},6000);
+fit();go((parseInt(location.hash.slice(1))||1)-1);
+</script></body></html>
